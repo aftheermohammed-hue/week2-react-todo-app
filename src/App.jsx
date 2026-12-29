@@ -1,0 +1,158 @@
+import { useState, useEffect } from 'react';
+
+function App() {
+
+  // Store tasks
+  const [tasks, setTasks] = useState([]);
+
+  // Store input text
+  const [taskInput, setTaskInput] = useState("");
+
+  // Add a new task
+  function addTask() {
+
+    if (taskInput.trim() === "") {
+      return;
+    }
+
+    const newTask = {
+      id: Date.now(),
+      text: taskInput,
+      completed: false
+    };
+
+    setTasks([...tasks, newTask]);
+
+    setTaskInput("");
+  }
+
+  // Complete or undo a task
+  function completeTask(id) {
+
+    setTasks(
+      tasks.map((task) =>
+        task.id === id
+          ? { ...task, completed: !task.completed }
+          : task
+      )
+    );
+  }
+
+  // Edit an existing task
+  function editTask(id) {
+
+    const currentTask = tasks.find((task) => task.id === id);
+
+    const newText = prompt("Edit your task:", currentTask.text);
+
+    if (newText !== null && newText.trim() !== "") {
+
+      setTasks(
+        tasks.map((task) =>
+          task.id === id
+            ? { ...task, text: newText.trim() }
+            : task
+        )
+      );
+    }
+  }
+
+  function deleteTask(id) {
+     setTasks(
+        tasks.filter((task) => task.id !== id)
+     );
+  }
+  useEffect(() => {
+  const savedTasks = localStorage.getItem("tasks");
+
+  if (savedTasks) {
+    setTasks(JSON.parse(savedTasks));
+  }
+}, []);
+
+  return (
+    <div className="min-h-screen bg-gray-100 p-8">
+
+      {/* Main container */}
+      <div className="mx-auto max-w-lg rounded-xl bg-white p-6 shadow-lg">
+
+        {/* App title */}
+        <h1 className="mb-6 text-center text-3xl font-bold !text-blue-600">
+          My To-Do App
+        </h1>
+
+        {/* Input section */}
+        <div className="flex flex-col gap-3 sm:flex-row">
+
+          <input
+            type="text"
+            placeholder="Enter your task..."
+            value={taskInput}
+            onChange={(event) => setTaskInput(event.target.value)}
+            className="flex-1 rounded-lg border border-gray-300 p-3 outline-none focus:border-blue-500"
+
+          />
+
+          <button
+            onClick={addTask}
+            className="rounded-lg bg-blue-600 px-5 text-white py-3 font-bold "
+          >
+            Add
+          </button>
+
+        </div>
+
+        {/* Display tasks */}
+        <ul className="mt-5">
+
+          {tasks.map((task) => (
+
+            <li
+              key={task.id}
+              className="mb-3 flex items-center justify-between gap-2 rounded-lg border border-gray-200 bg-white p-4 shadow-sm"
+            >
+
+              <span 
+              className="flex-1 break-words text-gray-800"
+              style={{
+                textDecoration: task.complted ? "line-through" : "none"
+              }}
+              >
+                {task.text}
+              </span>
+
+              {/* Complete button */}
+              <button
+                onClick={() => completeTask(task.id)}
+                className="rounded bg-green-700 px-3 py-2 text-white"
+              >
+                {task.completed ? "Undo" : "Complete"}
+              </button>
+
+              {/* Edit button */}
+              <button
+                onClick={() => editTask(task.id)}
+                className="rounded bg-yellow-500 px-3 py-2 text-white"
+              >
+                Edit
+              </button>
+              <button
+                  onClick={() => deleteTask(task.id)}
+                   className="rounded bg-red-600 px-3 py-2 text-white"
+              >
+                  Delete
+                </button>
+
+            </li>
+
+          ))}
+
+        </ul>
+
+      </div>
+
+    </div>
+  );
+}
+
+export default App;
