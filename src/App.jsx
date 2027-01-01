@@ -9,66 +9,125 @@ function App() {
   const [taskInput, setTaskInput] = useState("");
 
   // Add a new task
-  function addTask() {
+  async function addTask() {
 
-    if (taskInput.trim() === "") {
-      return;
-    }
-
-    const newTask = {
-      id: Date.now(),
-      text: taskInput,
-      completed: false
-    };
-
-    setTasks([...tasks, newTask]);
-
-    setTaskInput("");
+  if (taskInput.trim() === "") {
+    return;
   }
 
+  const response = await fetch("http://localhost:3000/todos", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      title: taskInput
+    })
+  });
+
+  const newTask = await response.json();
+
+  setTasks([...tasks, {
+    ...newTask,
+    text: newTask.title
+  }]);
+
+  setTaskInput("");
+}
+ 
   // Complete or undo a task
-  function completeTask(id) {
+  async function completeTask(id) {
+
+  const currentTask = tasks.find((task) => task.id === id);
+
+  const response = await fetch(`http://localhost:3000/todos/${id}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      completed: !currentTask.completed
+    })
+  });
+
+  const updatedTask = await response.json();
+
+  setTasks(
+    tasks.map((task) =>
+      task.id === id
+        ? { ...task, completed: updatedTask.completed }
+        : task
+    )
+  );
+}
+
+  // Edit an existing task
+async function editTask(id) {
+
+  const currentTask = tasks.find((task) => task.id === id);
+
+  const newText = prompt("Edit your task:", currentTask.text);
+
+  if (newText !== null && newText.trim() !== "") {
+
+    const response = await fetch(`http://localhost:3000/todos/${id}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        title: newText.trim()
+      })
+    });
+
+    const updatedTask = await response.json();
 
     setTasks(
       tasks.map((task) =>
         task.id === id
-          ? { ...task, completed: !task.completed }
+          ? { ...task, text: updatedTask.title }
           : task
       )
     );
   }
+}
 
-  // Edit an existing task
-  function editTask(id) {
+  
+  // DELETE FUNCTION
+  //-----------------------
 
-    const currentTask = tasks.find((task) => task.id === id);
+  // async = allow us to the backend request
+  // fetch = send the request to Nestjs
+  async function deleteTask(id) {
+  
+    await fetch(`http://localhost:3000/todos/${id}`, {
+      method: "DELETE"
+    });
 
-    const newText = prompt("Edit your task:", currentTask.text);
-
-    if (newText !== null && newText.trim() !== "") {
-
-      setTasks(
-        tasks.map((task) =>
-          task.id === id
-            ? { ...task, text: newText.trim() }
-            : task
-        )
-      );
-    }
+    setTasks(
+      tasks.filter((task) => task.id !== id)
+    );
   }
-
-  function deleteTask(id) {
-     setTasks(
-        tasks.filter((task) => task.id !== id)
-     );
-  }
+ 
+  
   useEffect(() => {
-  const savedTasks = localStorage.getItem("tasks");
 
-  if (savedTasks) {
-    setTasks(JSON.parse(savedTasks));
+  async function getTasks() {
+
+    const response = await fetch("http://localhost:3000/todos");
+
+    const data = await response.json();
+
+    setTasks(data.map((task) => ({
+      ...task,
+      text: task.title
+    })));
+
   }
-}, []);
+
+  getTasks();
+
+   }, []);
 
   return (
     <div className="min-h-screen bg-gray-100 p-8">
@@ -89,7 +148,7 @@ function App() {
             placeholder="Enter your task..."
             value={taskInput}
             onChange={(event) => setTaskInput(event.target.value)}
-            className="flex-1 rounded-lg border border-gray-300 p-3 outline-none focus:border-blue-500"
+            className="flex-1 rounded-lg border border-gray-300 p-3 outline-none focus:border-blue-500 text-black"
 
           />
 
@@ -115,7 +174,7 @@ function App() {
               <span 
               className="flex-1 break-words text-gray-800"
               style={{
-                textDecoration: task.complted ? "line-through" : "none"
+                textDecoration: task.completed ? "line-through" : "none"
               }}
               >
                 {task.text}
